@@ -8,7 +8,8 @@ from .views import (
     LogoutAPIView,
     ResetPasswordAPIView,
     ForgotPasswordAPIView,
-    ChangePasswordAPIView
+    ChangePasswordAPIView,
+    UpdateUserAPIView
 )
 
 app_name = "users"
@@ -54,4 +55,9 @@ urlpatterns = [
         ChangePasswordAPIView.as_view(),
         name="password-change"
     ),
+    path(
+        "update/me/",
+        UpdateUserAPIView.as_view(),
+        name="update-user"
+    )
 ]
