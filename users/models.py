@@ -72,3 +72,37 @@ class UserSession(models.Model):
             self.revoked_at is None
             and timezone.now() < self.expires_at
         )
+
+
+class EmailChangeRequest(models.Model):
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="email_change_requests"
+    )
+    old_email = models.EmailField()
+    new_email = models.EmailField()
+    old_email_token_hash = models.CharField(max_length=64)
+    old_email_token_expires_at = models.DateTimeField(null=True, blank=True)
+    old_email_confirmed_at = models.DateTimeField(null=True, blank=True)
+    new_email_token_hash = models.CharField(
+        max_length=64,
+        null=True,
+        blank=True,
+    )
+    new_email_token_expires_at = models.DateTimeField(null=True, blank=True)
+    new_email_confirmed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["user", "created_at"]),
+            models.Index(fields=["expires_at"])
+        ]

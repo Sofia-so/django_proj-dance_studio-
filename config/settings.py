@@ -175,3 +175,4 @@ MAILERS = {
 }
 
 DEFAULT_FROM_EMAIL = os.getenv("EMAIL_HOST_USER")
+BACKEND_URL = os.getenv("BACKEND_URL")

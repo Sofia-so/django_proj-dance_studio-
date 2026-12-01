@@ -5,6 +5,9 @@ from rest_framework_simplejwt.settings import api_settings
 
 from typing import cast
 from datetime import timedelta
+import hashlib
+import hmac
+import secrets
 
 from users.models import User, UserSession
 
@@ -18,7 +21,10 @@ class EmailVerificationTokenGenerator(PasswordResetTokenGenerator):
 email_verification_token = EmailVerificationTokenGenerator()
 
 
-def generate_jwt_tokens(user: User, session: UserSession):
+def generate_jwt_tokens(
+        user: User,
+        session: UserSession
+):
     session = UserSession.objects.select_for_update().get(
         pk=session.pk,
         user=user
@@ -61,3 +67,42 @@ def generate_jwt_tokens(user: User, session: UserSession):
 
 
 password_reset_token = PasswordResetTokenGenerator()
+
+
+class EmailChangeTokenGenerator(PasswordResetTokenGenerator):
+    def _make_hash_value(self, change_request, timestamp):
+        return (
+            f"{change_request.pk}"
+            f"{change_request.user_id}"
+            f"{change_request.old_email}"
+            f"{change_request.new_email}"
+            f"{change_request.old_email_confirmed_at}"
+            f"{change_request.completed_at}"
+            f"{timestamp}"
+        )
+
+
+email_change_token = EmailChangeTokenGenerator()
+
+
+def check_email_change_token(change_request, token, stage):
+    if stage == "old_email":
+        stored_hash = change_request.old_email_token_hash
+    elif stage == "new_email":
+        stored_hash = change_request.new_email_token_hash
+    else:
+        raise ValueError("Invalid email change stage.")
+
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+    return hmac.compare_digest(stored_hash, token_hash)
+
+
+def generate_email_change_token():
+    token = secrets.token_urlsafe(32)
+
+    token_hash = hashlib.sha256(
+        token.encode("utf-8")
+    ).hexdigest()
+
+    return token, token_hash

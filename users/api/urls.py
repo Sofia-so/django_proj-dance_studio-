@@ -59,5 +59,10 @@ urlpatterns = [
         "update/me/",
         UpdateUserAPIView.as_view(),
         name="update-user"
-    )
+    ),
+    path(
+        "confirm-email-change/<uuid:request_id>/<str:token>/",
+        ConfirmOldEmail.as_view(),
+        name="confirm-old-email"
+)
 ]
