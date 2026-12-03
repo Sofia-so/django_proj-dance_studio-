@@ -1,16 +1,25 @@
 from django.urls import path
 from rest_framework_simplejwt.views import TokenRefreshView
 
-from .views import (
-    RegistrationAPIView,
+from .views.email import (
     VerifyEmailAPIView,
+    ConfirmOldEmail,
+    RequestEmailChange,
+    ConfirmNewEmail,
+    ConfirmChangeEmail
+)
+from .views.authentication import (
+    RegistrationAPIView,
     LoginAPIView,
-    LogoutAPIView,
+    LogoutAPIView
+)
+from .views.password import (
     ResetPasswordAPIView,
     ForgotPasswordAPIView,
-    ChangePasswordAPIView,
-    UpdateUserAPIView
+    ChangePasswordAPIView
 )
+
+from .views.update import UpdateUserAPIView
 
 app_name = "users"
 
@@ -61,8 +70,23 @@ urlpatterns = [
         name="update-user"
     ),
     path(
-        "confirm-email-change/<uuid:request_id>/<str:token>/",
+        "confirm-old-email-change/<uuid:change_request_id>/<str:token>/",
         ConfirmOldEmail.as_view(),
         name="confirm-old-email"
-)
+    ),
+    path(
+        "email/change",
+        RequestEmailChange.as_view(),
+        name="request-email-change"
+    ),
+    path(
+        "confirm-new-email-change/<uuid:change_request_id>/<str:token>/",
+        ConfirmNewEmail.as_view(),
+        name="confirm-new-email"
+    ),
+    path(
+        "confirm-email-change/<uuid:change_request_id>/",
+        ConfirmChangeEmail.as_view(),
+        name="confirm-change-email"
+    )
 ]

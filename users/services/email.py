@@ -17,7 +17,6 @@ from users.tokens import email_verification_token
 from users.models import UserSession, EmailChangeRequest
 from users.models import User as CustomUser
 from users.tokens import (
-    email_change_token,
     check_email_change_token,
     generate_email_change_token
 )
@@ -70,20 +69,22 @@ def request_email_change(user, new_email):
 
     EmailChangeRequest.objects.filter(
         user=user,
-        completed_at__isnull=True
-    ).delete()
+        completed_at__isnull=True,
+        cancelled_at__isnull=True
+    ).update(cancelled_at=timezone.now())
+
+    token, token_hash = generate_email_change_token()
 
     change_request = EmailChangeRequest.objects.create(
         user=user,
         old_email=user.email,
         new_email=new_email,
-        expires_at=timezone.now() + timedelta(hours=1)
+        old_email_token_hash=token_hash,
+        old_email_token_expires_at=timezone.now() + timedelta(hours=1)
     )
 
-    token = email_change_token.make_token(change_request)
-
     verification_url = (
-        f"{settings.BACKEND_URL}/confirm-email-change/"
+        f"{settings.BACKEND_URL}/api/auth/confirm-old-email-change/"
         f"{change_request.pk}/{token}/"
     )
 
@@ -108,7 +109,7 @@ def send_email_change_verification(
         change_request_id
 ):
     verification_url = (
-        f"{settings.BACKEND_URL}/api/auth/confirm-new-email/"
+        f"{settings.BACKEND_URL}/api/auth/confirm-new-email-change/"
         f"{change_request_id}/{token}/"
     )
 
@@ -164,7 +165,6 @@ def confirm_old_email(change_request_id, token):
         raise ValidationError("Invalid confirmation token.")
 
     change_request.old_email_confirmed_at = timezone.now()
-    change_request.save(update_fields=["old_email_confirmed_at"])
     new_token, new_token_hash = generate_email_change_token()
     change_request.new_email_token_hash = new_token_hash
     change_request.new_email_token_expires_at = (
@@ -172,6 +172,7 @@ def confirm_old_email(change_request_id, token):
     )
     change_request.save(
         update_fields=[
+            "old_email_confirmed_at",
             "new_email_token_hash",
             "new_email_token_expires_at"
         ]
@@ -189,10 +190,87 @@ def confirm_old_email(change_request_id, token):
 
 
 @transaction.atomic
-def confirm_change_email(user, new_email):
-    user = User.objects.select_for_update().get(pk=user.pk)
+def confirm_new_email(change_request_id, token):
+    change_request = (
+        EmailChangeRequest.objects
+        .select_for_update()
+        .select_related("user")
+        .get(pk=change_request_id)
+    )
+
+    if change_request.cancelled_at is not None:
+        raise ValidationError(
+            "Email change request has been cancelled."
+        )
+
+    if change_request.completed_at is not None:
+        raise ValidationError(
+            "Email change request has already been completed."
+        )
+
+    if change_request.old_email_confirmed_at is None:
+        raise ValidationError(
+            "Old email must be confirmed first."
+        )
+
+    if change_request.new_email_confirmed_at is not None:
+        raise ValidationError("New email has already been confirmed.")
+
+    if (
+            change_request.new_email_token_expires_at is None
+            or change_request.new_email_token_expires_at <= timezone.now()
+    ):
+        raise ValidationError("Confirmation token has expired.")
+
+    if not check_email_change_token(
+            change_request,
+            token,
+            stage="new_email"
+    ):
+        raise ValidationError("Invalid confirmation token.")
+
+    change_request.new_email_confirmed_at = timezone.now()
+    change_request.save(update_fields=["new_email_confirmed_at"])
+
+    return change_request
+
+
+@transaction.atomic
+def confirm_change_email(user, change_request_id):
+    change_request = (
+        EmailChangeRequest.objects
+        .select_for_update()
+        .get(
+            pk=change_request_id,
+            user=user,
+            completed_at__isnull=True,
+            cancelled_at__isnull=True
+        )
+    )
+    user = User.objects.select_for_update().get(pk=change_request.user.pk)
     now = timezone.now()
-    user.email = new_email.lower()
+
+    if (
+            change_request.old_email_confirmed_at is None
+            or change_request.new_email_confirmed_at is None
+    ):
+        raise ValidationError(
+            "Both email addresses must be confirmed."
+        )
+
+    if user.email != change_request.old_email:
+        raise ValidationError(
+            "Current email address does not match the request."
+        )
+
+    if User.objects.filter(
+            email__iexact=change_request.new_email
+    ).exclude(pk=user.pk).exists():
+        raise ValidationError(
+            "This email is already in use."
+        )
+
+    user.email = change_request.new_email.lower()
     user.email_verified = True
     user.save(update_fields=[
         "email",
@@ -202,9 +280,7 @@ def confirm_change_email(user, new_email):
     UserSession.objects.filter(
         user=user,
         revoked_at__isnull=True
-    ).update(
-        revoked_at=now
-    )
+    ).update(revoked_at=now)
 
     outstanding_tokens = OutstandingToken.objects.filter(
         user=user,
@@ -215,5 +291,8 @@ def confirm_change_email(user, new_email):
         BlacklistedToken.objects.get_or_create(
             token=token
         )
+
+    change_request.completed_at = now
+    change_request.save(update_fields=["completed_at"])
 
     return user

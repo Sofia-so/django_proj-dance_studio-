@@ -104,5 +104,6 @@ class EmailChangeRequest(models.Model):
     class Meta:
         indexes = [
             models.Index(fields=["user", "created_at"]),
-            models.Index(fields=["expires_at"])
+            models.Index(fields=["old_email_token_expires_at"]),
+            models.Index(fields=["new_email_token_expires_at"])
         ]
