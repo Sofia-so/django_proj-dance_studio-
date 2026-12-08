@@ -237,6 +237,7 @@ def confirm_new_email(change_request_id, token):
 
 @transaction.atomic
 def confirm_change_email(user, change_request_id):
+    user = User.objects.select_for_update().get(pk=user.pk)
     change_request = (
         EmailChangeRequest.objects
         .select_for_update()

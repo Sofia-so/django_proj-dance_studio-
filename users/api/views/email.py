@@ -120,6 +120,7 @@ class ConfirmOldEmail(generics.GenericAPIView):
     serializer_class = EmptySerializer
     permission_classes = [AllowAny]
     authentication_classes = []
+    renderer_classes = [JSONRenderer]
 
     @extend_schema(
         summary="Confirm old email",
@@ -424,7 +425,7 @@ class ConfirmChangeEmail(generics.GenericAPIView):
     ):
         serializer=self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        user = request.user,
+        user = request.user
 
         confirm_change_email(
             user,

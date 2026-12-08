@@ -30,7 +30,7 @@ def generate_password_reset_data(user: User):
 def send_password_reset_email(user: User):
     uid, token = generate_password_reset_data(user)
     reset_url = (
-        f"{settings.PASSWORD_RESET_URL.rstrip('/')}"
+        f"{settings.BACKEND_URL}/api/auth/password/reset"
         f"/{uid}/{token}/"
     )
     subject = "Password reset"
