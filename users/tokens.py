@@ -13,7 +13,12 @@ from users.models import User, UserSession
 
 
 class EmailVerificationTokenGenerator(PasswordResetTokenGenerator):
-    def _make_hash_value(self, user, timestamp):
+
+    def _make_hash_value(
+            self,
+            user,
+            timestamp
+    ):
         user = cast(User, user)
         return f"{user.pk}{timestamp}{user.email_verified}"
 
@@ -70,7 +75,12 @@ password_reset_token = PasswordResetTokenGenerator()
 
 
 class EmailChangeTokenGenerator(PasswordResetTokenGenerator):
-    def _make_hash_value(self, change_request, timestamp):
+
+    def _make_hash_value(
+            self,
+            change_request,
+            timestamp
+    ):
         return (
             f"{change_request.pk}"
             f"{change_request.user_id}"
@@ -106,3 +116,23 @@ def generate_email_change_token():
     ).hexdigest()
 
     return token, token_hash
+
+
+class AccountDeleteTokenGeneration(PasswordResetTokenGenerator):
+
+    def _make_hash_value(
+            self,
+            user,
+            timestamp
+    ):
+        user = cast(User, user)
+        return (
+            f"account_delete"
+            f"{user.pk}"
+            f"{timestamp}"
+            f"{user.password}"
+            f"{user.email_verified}"
+        )
+
+
+account_delete_token = AccountDeleteTokenGeneration()

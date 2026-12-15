@@ -218,7 +218,7 @@ class ConfirmOldEmail(generics.GenericAPIView):
 
 
 class RequestEmailChange(generics.GenericAPIView):
-    serializer_class=ChangeEmailSerializer
+    serializer_class = ChangeEmailSerializer
     permission_classes = [IsAuthenticated]
 
     @extend_schema(

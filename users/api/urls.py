@@ -20,6 +20,11 @@ from .views.password import (
 )
 
 from .views.update import UpdateUserAPIView
+from .views.delete import (
+    RequestAccountDelete,
+    DeleteAccount
+)
+from users.views import confirm_account_delete_page
 
 app_name = "users"
 
@@ -88,5 +93,20 @@ urlpatterns = [
         "confirm-email-change/<uuid:change_request_id>/",
         ConfirmChangeEmail.as_view(),
         name="confirm-change-email"
+    ),
+    path(
+        "request-delete/me/",
+        RequestAccountDelete.as_view(),
+        name="request-account-delete"
+    ),
+    path(
+        "confirm-delete/me/<str:uid>/<str:token>/",
+        confirm_account_delete_page,
+        name="confirm-account-delete-page"
+    ),
+    path(
+        "delete/me/<str:uid>/<str:token>/",
+        DeleteAccount.as_view(),
+        name="delete-account"
     )
 ]
