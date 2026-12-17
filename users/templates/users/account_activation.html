@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account activation</title>
+</head>
+<body>
+    <h2>Activate your account</h2>
+
+    <p>Set your password to activate your account.</p>
+
+    <form method="post"
+          action="{% url 'users:confirm-activate-account' uid=uid token=token %}">
+        {% csrf_token %}
+
+        <label for="password">Password</label>
+        <input
+            type="password"
+            id="password"
+            name="password"
+            required
+        >
+
+        <label for="password_confirm">Password confirm</label>
+        <input
+            type="password"
+            id="password_confirm"
+            name="password_confirm"
+            required
+        >
+
+        <button type="submit">Activate account</button>
+    </form>
+</body>
+</html>

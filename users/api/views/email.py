@@ -14,7 +14,7 @@ from drf_spectacular.utils import (
 from drf_spectacular.types import OpenApiTypes
 from rest_framework.renderers import JSONRenderer
 
-from users.models import User
+from users.models.user import User
 from users.tokens import email_verification_token
 from users.api.serializers.common import (
     EmptySerializer,

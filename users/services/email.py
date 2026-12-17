@@ -14,8 +14,8 @@ from typing import cast
 from datetime import timedelta
 
 from users.tokens import email_verification_token
-from users.models import UserSession, EmailChangeRequest
-from users.models import User as CustomUser
+from users.models.user import UserSession, EmailChangeRequest
+from users.models.user import User as CustomUser
 from users.tokens import (
     check_email_change_token,
     generate_email_change_token

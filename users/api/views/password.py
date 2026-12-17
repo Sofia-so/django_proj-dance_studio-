@@ -22,9 +22,11 @@ from users.api.serializers.common import(
 )
 from users.services.password import (
     request_password_reset,
-    set_user_password,
-    get_user_from_password_reset_uid,
     change_password
+)
+from users.services.common import (
+    set_user_password,
+    get_user_from_uid
 )
 
 
@@ -159,7 +161,7 @@ class ResetPasswordAPIView(generics.GenericAPIView):
             *args,
             **kwargs
     ):
-        user = get_user_from_password_reset_uid(uid)
+        user = get_user_from_uid(uid)
 
         if (
             user is None

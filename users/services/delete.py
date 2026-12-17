@@ -1,20 +1,14 @@
 from django.conf import settings
 from django.core.mail import send_mail
-from django.utils.http import (
-    urlsafe_base64_encode,
-    urlsafe_base64_decode
-)
-from django.utils.encoding import (
-    force_bytes,
-    force_str
-)
+from django.utils.http import urlsafe_base64_encode
+from django.utils.encoding import force_bytes
+
 from django.contrib.auth import get_user_model
 from django.db import transaction
-import binascii
 from typing import cast
 
 from users.tokens import account_delete_token
-from users.models import User as CustomUser
+from users.models.user import User as CustomUser
 
 User = cast(type[CustomUser], get_user_model())
 
@@ -50,21 +44,6 @@ def send_account_delete_email(user):
 
 def request_account_delete(user):
     send_account_delete_email(user)
-
-
-def get_user_from_account_delete(uid):
-    try:
-        user_id = force_str(urlsafe_base64_decode(uid))
-        return User.objects.get(pk=user_id)
-    except (
-        TypeError,
-        ValueError,
-        OverflowError,
-        UnicodeError,
-        binascii.Error,
-        User.DoesNotExist
-    ):
-        return None
 
 
 @transaction.atomic

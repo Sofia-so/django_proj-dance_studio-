@@ -9,7 +9,10 @@ import hashlib
 import hmac
 import secrets
 
-from users.models import User, UserSession
+from users.models.user import (
+    User,
+    UserSession
+)
 
 
 class EmailVerificationTokenGenerator(PasswordResetTokenGenerator):

@@ -1,7 +1,7 @@
 from django.contrib.auth.models import Group
 from django.db import transaction
 
-from users.models import User
+from users.models.user import User
 from users.services.email import send_verification_email
 
 

@@ -3,9 +3,8 @@ from typing import cast
 from rest_framework import serializers
 from django.contrib.auth import authenticate
 
-from users.models import User
+from users.models.user import User
 from users.services.authentication import register_user
-
 
 
 class RegistrationSerializer(serializers.ModelSerializer):

@@ -1,15 +1,18 @@
 import uuid
 
 from django.conf import settings
-from django.contrib.auth.models import AbstractUser
+from django.contrib.auth.models import (
+    AbstractUser,
+    PermissionsMixin
+)
 from django.db import models
 from django.utils import timezone
 
-from .validators import validate_phone
-from .managers import UserManager
+from users.validators import validate_phone
+from users.managers import UserManager
 
 
-class User(AbstractUser):
+class User(AbstractUser, PermissionsMixin):
     username = None
     first_name = models.CharField(max_length=30)
     last_name = models.CharField(max_length=150)

@@ -1,4 +1,4 @@
-from users.models import User
+from users.models.user import User
 
 
 def update_user(

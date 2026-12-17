@@ -24,7 +24,11 @@ from .views.delete import (
     RequestAccountDelete,
     DeleteAccount
 )
-from users.views import confirm_account_delete_page
+from .views.account_activation import AccountActivation
+from users.views import (
+    confirm_account_delete_page,
+    account_activation_page
+)
 
 app_name = "users"
 
@@ -108,5 +112,15 @@ urlpatterns = [
         "delete/me/<str:uid>/<str:token>/",
         DeleteAccount.as_view(),
         name="delete-account"
+    ),
+    path(
+        "activate-account/<str:uid>/<str:token>",
+        account_activation_page,
+        name="account-activation-page"
+    ),
+    path(
+        "confirm-activate-account/<str:uid>/<str:token>",
+        AccountActivation.as_view(),
+        name="confirm-activate-account"
     )
 ]

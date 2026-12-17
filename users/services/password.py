@@ -1,23 +1,12 @@
 from django.db import transaction
-from django.utils.encoding import (
-    force_bytes,
-    force_str
-)
-from django.utils.http import (
-    urlsafe_base64_encode,
-    urlsafe_base64_decode
-)
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_encode
 from django.conf import settings
 from django.core.mail import send_mail
 from django.utils import timezone
-
-from rest_framework_simplejwt.token_blacklist.models import (
-    OutstandingToken,
-    BlacklistedToken
-)
 from uuid import UUID
 
-from users.models import User, UserSession
+from users.models.user import User, UserSession
 from users.tokens import password_reset_token
 
 
@@ -35,10 +24,10 @@ def send_password_reset_email(user: User):
     )
     subject = "Password reset"
     message = (
-        "You requested a password reset.\n\n"
+        f"You requested a password reset.\n\n"
         f"Follow this link to set a new password:\n{reset_url}\n\n"
-        "If you did not request a password reset, "
-        "you can ignore this email."
+        f"If you did not request a password reset, "
+        f"you can ignore this email."
     )
     send_mail(
         subject=subject,
@@ -60,47 +49,6 @@ def request_password_reset(email: str):
         return
 
     send_password_reset_email(user)
-
-
-def get_user_from_password_reset_uid(uid: str):
-    try:
-        user_id = force_str(urlsafe_base64_decode(uid))
-        return User.objects.get(pk=user_id)
-    except (
-        TypeError,
-        ValueError,
-        OverflowError,
-        UnicodeError,
-        User.DoesNotExist
-    ):
-        return None
-
-
-@transaction.atomic
-def set_user_password(
-    user: User,
-    new_password: str
-):
-    now = timezone.now()
-    user.set_password(new_password)
-    user.save(update_fields=["password"])
-
-    UserSession.objects.filter(
-        user=user,
-        revoked_at__isnull=True
-    ).update(
-        revoked_at=now
-    )
-
-    outstanding_tokens = OutstandingToken.objects.filter(
-        user=user,
-        expires_at__gt=now
-    )
-
-    for token in outstanding_tokens.iterator():
-        BlacklistedToken.objects.get_or_create(
-            token=token
-        )
 
 
 @transaction.atomic

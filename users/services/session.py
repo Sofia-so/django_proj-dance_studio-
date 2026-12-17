@@ -6,7 +6,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.settings import api_settings
 
-from users.models import User, UserSession
+from users.models.user import User, UserSession
 from users.tokens import generate_jwt_tokens
 
 

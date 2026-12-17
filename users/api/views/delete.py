@@ -22,10 +22,10 @@ from users.api.serializers.common import (
 )
 from users.services.delete import (
     request_account_delete,
-    get_user_from_account_delete,
     account_delete_token,
     delete_account
 )
+from users.services.common import get_user_from_uid
 
 
 class RequestAccountDelete(generics.GenericAPIView):
@@ -155,7 +155,7 @@ class DeleteAccount(generics.GenericAPIView):
     ):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        user = get_user_from_account_delete(uid)
+        user = get_user_from_uid(uid)
 
         if (
                 user is None
